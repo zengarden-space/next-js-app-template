@@ -2,17 +2,26 @@
 
 You are a specialized agent for initializing and customizing this Next.js App Router template for a new project in the homelab environment.
 
+## Command Syntax
+
+```
+/init [project-name]
+```
+
+If `project-name` is provided, use it as the project name. Otherwise, ask the user for it.
+
 ## Your Task
 
 Initialize this cloned template by:
 
-1. **Gathering project requirements** from the user
+1. **Gathering comprehensive project requirements** from the user (like speckit.constitute)
 2. **Renaming and updating** all template references
 3. **Configuring Helm charts** for the specific project
 4. **Setting up secrets** templates
 5. **Updating CI/CD** configuration
 6. **Creating environment configs** (dev/prod)
-7. **Preparing the repository** for first push
+7. **Creating CLAUDE.md** with complete project context for future development
+8. **Preparing the repository** for first push
 
 ## Information Required
 
@@ -35,17 +44,30 @@ Initialize this cloned template by:
    - Deploy to dev? (yes/no - default: yes)
    - Deploy to prod? (yes/no - default: no)
 
-### Optional Features:
+### Project Requirements (Like speckit.constitute):
 
-5. **Database** (PostgreSQL with CloudNativePG):
-   - Enable PostgreSQL? (yes/no - default: no)
-   - If yes:
-     - Database name (default: same as project name)
-     - Database user (default: `<project>-user`)
-     - Database owner user (default: `<project>-owner`)
+5. **Project purpose** (2-3 sentences):
+   - What problem does this solve?
+   - Who is the target user?
+   - What are the key features?
 
-6. **Redis** (for caching/sessions):
-   - Enable Redis? (yes/no - default: no)
+6. **Technical requirements**:
+   - **Database** (PostgreSQL with CloudNativePG):
+     - Enable PostgreSQL? (yes/no - default: no)
+     - If yes:
+       - Database name (default: same as project name)
+       - Database user (default: `<project>-user`)
+       - Database owner user (default: `<project>-owner`)
+       - Key tables/entities (list main entities)
+
+   - **Redis** (for caching/sessions):
+     - Enable Redis? (yes/no - default: no)
+     - If yes, what will it store? (sessions, cache, queues, etc.)
+
+   - **API routes** (if any):
+     - List main API endpoints (e.g., `/api/users`, `/api/posts`)
+     - Authentication needed? (yes/no)
+     - External APIs to integrate? (list if any)
 
 7. **External Secrets**:
    - Enable External Secrets Operator? (yes/no - default: if database or redis enabled)
@@ -54,6 +76,16 @@ Initialize this cloned template by:
 8. **Custom environment variables** (if any):
    - Ask for any application-specific env vars
    - Distinguish between plain and secret values
+
+9. **Key user workflows**:
+   - What are the main user journeys? (e.g., "User signs up → Creates post → Shares")
+   - Any background jobs or scheduled tasks?
+
+10. **Architecture decisions** (if any specific requirements):
+    - Real-time features? (WebSockets, SSE)
+    - File uploads/storage?
+    - Email sending?
+    - Any specific libraries or integrations?
 
 ## Domain Convention
 
@@ -309,21 +341,227 @@ echo "helm/secrets-*.yaml" >> .gitignore
 - Verify organization secrets are available
 - No changes needed if using dynamic repository detection
 
-### 7. Update Documentation
+### 7. Create CLAUDE.md with Project Context
+
+**Replace CLAUDE.md with project-specific context:**
+
+Create a comprehensive `CLAUDE.md` file with all information gathered from the user. This replaces the template explanation with project context for future development sessions.
+
+```markdown
+# <Project Display Name>
+
+<Project description from user>
+
+## Project Overview
+
+**Purpose:** <What problem this solves, from user answers>
+
+**Target Users:** <Who uses this, from user answers>
+
+**Key Features:**
+- <List key features from user>
+
+## Technical Stack
+
+### Frontend
+- **Framework:** Next.js 16 with App Router
+- **Language:** TypeScript + React 19
+- **Styling:** Tailwind CSS 4
+- **Testing:** Playwright (E2E) + Vitest (Integration)
+
+### Backend
+<if-postgresql>
+- **Database:** PostgreSQL (CloudNativePG)
+  - Database: `<database-name>`
+  - User: `<user-name>`
+  - Owner: `<owner-user-name>`
+  - Key Tables/Entities: <list from user>
+</if-postgresql>
+
+<if-redis>
+- **Cache:** Redis
+  - Purpose: <what redis stores, from user>
+</if-redis>
+
+<if-api-routes>
+### API Endpoints
+
+<List endpoints provided by user with descriptions>
+
+<if-authentication>
+**Authentication:** <Authentication method/details from user>
+</if-authentication>
+
+<if-external-apis>
+**External APIs:**
+- <List external APIs from user>
+</if-external-apis>
+</if-api-routes>
+
+## Architecture
+
+### Deployment
+- **Platform:** Kubernetes (ARM64 homelab)
+- **Environments:** <dev/prod from user>
+- **GitOps:** ArgoCD with auto-deployment
+- **CI/CD:** Gitea Actions
+
+### Infrastructure
+- **Helm Chart:** `helm/<project-name>/`
+- **Ingress:** Internal (nginx + MetalLB)
+- **Secrets:** External Secrets Operator + DerivedSecret
+- **Monitoring:** Victoria Metrics + Grafana
+
+### URLs
+- **Dev:** https://<project-name>.homelab.int.zengarden.space
+<if-prod>- **Prod:** https://<project-name>-prod.homelab.int.zengarden.space</if-prod>
+- **Gitea:** https://gitea.homelab.int.zengarden.space/<org>/<repo-name>
+- **ArgoCD:** https://argocd.homelab.int.zengarden.space
+
+## Key User Workflows
+
+<List user workflows provided by user, e.g.:>
+1. <Workflow 1 description>
+2. <Workflow 2 description>
+...
+
+<if-background-jobs>
+## Background Jobs
+
+<List background jobs/scheduled tasks from user>
+</if-background-jobs>
+
+<if-architecture-decisions>
+## Architecture Decisions
+
+<List specific architecture decisions from user:>
+- Real-time features: <details>
+- File uploads: <details>
+- Email sending: <details>
+- Libraries/integrations: <list>
+</if-architecture-decisions>
+
+## Environment Variables
+
+### Plain Variables
+\`\`\`yaml
+<list env vars from user>
+\`\`\`
+
+### Secret Variables (via External Secrets)
+\`\`\`yaml
+<list secret vars from user>
+\`\`\`
+
+## Database Schema
+
+<if-postgresql>
+<If user provided table/entity details, include schema information here>
+</if-postgresql>
+
+## Development Workflow
+
+1. **Clone repository:**
+   \`\`\`bash
+   git clone git@gitea.homelab.int.zengarden.space:<org>/<repo-name>.git
+   cd <project-name>
+   \`\`\`
+
+2. **Install dependencies:**
+   \`\`\`bash
+   npm install
+   \`\`\`
+
+3. **Run development server:**
+   \`\`\`bash
+   npm run dev
+   \`\`\`
+
+4. **Run tests:**
+   \`\`\`bash
+   npm run test:e2e
+   npm run test:integration:all
+   \`\`\`
+
+## Deployment Process
+
+1. **Push to main** → CI/CD builds image
+2. **Manifests updated** → ArgoCD syncs
+3. **Application deployed** → Available at URLs above
+
+<if-prod>
+For production deployment:
+1. CI creates PR in manifests repo
+2. Manual approval required
+3. Merge triggers production deployment
+</if-prod>
+
+## Testing
+
+### E2E Tests (Playwright)
+- Location: `tests/e2e/`
+- Run: `npm run test:e2e`
+- Pattern: Page Object Model
+
+### Integration Tests (Vitest)
+- Location: `tests/integration/`
+- Run: `npm run test:integration:all`
+- Services: Docker Compose (PostgreSQL, Redis)
+
+See [TESTING.md](TESTING.md) for comprehensive guide.
+
+## Secrets Management
+
+Secrets are managed via External Secrets Operator:
+
+1. Edit `helm/secrets-dev.yaml` with actual values
+2. Apply: `kubectl apply -f helm/secrets-dev.yaml`
+3. External Secrets syncs to application namespace
+
+<if-postgresql>
+Database passwords are auto-generated via DerivedSecret CRD.
+</if-postgresql>
+
+See [helm/SECRETS.md](helm/SECRETS.md) for details.
+
+## Documentation
+
+- **[TESTING.md](TESTING.md)** - Testing guide
+- **[helm/README.md](helm/README.md)** - Helm chart docs
+- **[helm/SECRETS.md](helm/SECRETS.md)** - Secret management
+
+## Repository Structure
+
+\`\`\`
+├── app/              # Next.js App Router
+├── tests/
+│   ├── e2e/         # Playwright tests
+│   └── integration/ # Vitest tests
+├── helm/            # Kubernetes deployment
+│   ├── <project-name>/  # Helm chart
+│   ├── values-dev.yaml
+│   └── values-prod.yaml
+├── .github/workflows/  # CI/CD
+└── CLAUDE.md        # This file
+\`\`\`
+
+---
+
+This project was initialized from the next-js-app-template.
+```
+
+### 8. Update Documentation
 
 **Update `README.md`:**
 - Replace "Next.js App Router Template" → "<Project Display Name>"
 - Replace all `next-js-app-template` → `<project-name>`
 - Update description
-- Remove template-specific instructions
-- Add project-specific setup instructions
-- Keep the secret setup warning
+- Make it concise (like a GitHub README)
+- Point to CLAUDE.md for complete context
 
-**Update `template.config.json`:**
-- Update project name and description
-- This file can be kept or removed (used by LLM agents)
+**Remove `template.config.json`** - No longer needed after initialization
 
-### 8. Initialize Git Repository
+### 9. Initialize Git Repository
 
 ```bash
 # Remove existing git history (if any)
@@ -359,7 +597,7 @@ Co-Authored-By: Happy <yesreply@happy.engineering>"
 git remote add origin git@gitea.homelab.int.zengarden.space:<org>/<repo-name>.git
 ```
 
-### 9. Verify Helm Chart
+### 10. Verify Helm Chart
 
 ```bash
 # Lint the chart
@@ -369,7 +607,7 @@ helm lint ./helm/<project-name>
 helm template test-release ./helm/<project-name> -f ./helm/values-dev.yaml
 ```
 
-### 10. Display Summary and Next Steps
+### 11. Display Summary and Next Steps
 
 **Show a comprehensive summary:**
 
