@@ -50,12 +50,40 @@ When you clone this template and run `/init`, the agent will:
 5. **Set up secrets** templates
 6. **Initialize git** repository with proper remote
 
+## Available Commands
+
+### `/init [project-name]`
+Initializes the cloned template for your new project. The agent will:
+- Ask comprehensive questions about your project (like speckit.constitute)
+- Rename all template references to your project name
+- Configure optional services (PostgreSQL, Redis)
+- Create environment configs (dev/prod)
+- Set up secrets templates
+- Initialize git repository
+- Create CLAUDE.md with complete project context
+
+### `/feature [feature description]`
+Implements a new feature from start to finish with guided workflow:
+- Ask clarification questions (max 5) about requirements
+- Discuss and approve technical implementation approach
+- Plan implementation tasks using TodoWrite
+- Pull latest changes and create feature branch
+- Implement task-by-task with test coverage
+- Run tests after each task to ensure quality
+- Commit changes and push to feature branch
+
+Example: `/feature add user profile page with avatar upload`
+
 ## File Structure
 
 ```
 ├── .claude/
-│   ├── agents/init.md        # Initialization agent
-│   └── commands/init.md      # /init command
+│   ├── agents/
+│   │   ├── init.md           # Initialization agent
+│   │   └── feature.md        # Feature implementation agent
+│   └── commands/
+│       ├── init.md           # /init command
+│       └── feature.md        # /feature command
 ├── .github/workflows/
 │   ├── ci-cd.yml             # Main pipeline
 │   └── pr-cleanup.yml        # PR environment cleanup
@@ -152,6 +180,80 @@ npm run test:integration:watch  # Watch mode
 - **helm/README.md** - Helm chart documentation
 - **helm/SECRETS.md** - Secret management guide
 - **CLAUDE.md** - This file (template explanation for Claude)
+
+## Feature Development Workflow
+
+After initialization, use `/feature` to implement new functionality:
+
+### Workflow Steps
+
+1. **Requirements Clarification**
+   - Agent asks up to 5 targeted questions
+   - Presents recommended options for each decision
+   - Covers: UX scope, data model, technical approach, testing, security
+
+2. **Technical Design Approval**
+   - Agent proposes architecture (Server/Client Components, API routes, database)
+   - Shows file structure and changes
+   - Identifies dependencies and database migrations
+   - Waits for user approval before proceeding
+
+3. **Implementation Plan**
+   - Creates detailed task list with TodoWrite
+   - TDD approach: Tests before implementation
+   - Tasks marked in_progress → completed with validation
+
+4. **Git Workflow**
+   - Pulls latest from main
+   - Creates feature branch: `feature/<short-name>`
+   - Ensures clean working tree
+
+5. **Test-Driven Implementation**
+   - Create E2E test file (Playwright + Page Object Model)
+   - Create integration test file (if needed)
+   - Implement feature components/pages
+   - Run tests after each task
+   - Fix failures before proceeding
+
+6. **Quality Validation**
+   - All E2E tests pass
+   - All integration tests pass
+   - Type check passes (`tsc --noEmit`)
+   - Linter passes (`npm run lint`)
+   - Build succeeds (`npm run build`)
+
+7. **Commit & Push**
+   - Atomic commits with conventional format
+   - Clear commit messages with context
+   - Push to feature branch
+   - Summary with next steps (PR creation)
+
+### Example Session
+
+```
+User: /feature add dark mode toggle
+
+Agent:
+1. Asks 3 questions about persistence, scope, default
+2. Proposes Context API + localStorage + CSS variables
+3. Creates 8 tasks in TodoWrite
+4. Pulls latest, creates feature/dark-mode-toggle
+5. Creates E2E test with Page Object
+6. Implements theme context
+7. Adds toggle component
+8. Runs tests (all pass)
+9. Commits and pushes
+10. Shows summary with PR instructions
+```
+
+### Best Practices
+
+- **Server Components by default** - Add `'use client'` only when needed
+- **Type safety** - Use TypeScript interfaces, avoid `any`
+- **Tailwind utilities** - Consistent styling with design tokens
+- **Page Object Model** - E2E tests with reusable page classes
+- **Fail-fast testing** - Fix test failures immediately
+- **Clear commits** - Conventional format with context
 
 ## After Initialization
 
