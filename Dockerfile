@@ -9,6 +9,11 @@ RUN npm ci && npm cache clean --force
 
 COPY . .
 
+# Compile next.config.ts to next.config.mjs for production
+# This allows us to use TypeScript config in development but JavaScript in production
+RUN npx tsc next.config.ts --module esnext --target es2022 --outDir . --declaration false --skipLibCheck --esModuleInterop && \
+    mv next.config.js next.config.mjs 2>/dev/null || true
+
 RUN npm run build
 
 # Production stage

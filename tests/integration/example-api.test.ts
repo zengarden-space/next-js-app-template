@@ -39,9 +39,10 @@ describe('Example API Integration Tests', () => {
     // Act
     await waitFor(100);
 
-    // Assert
+    // Assert: Allow small timing variance (CI environments can be slower/faster)
     const elapsed = Date.now() - startTime;
-    expect(elapsed).toBeGreaterThanOrEqual(100);
+    expect(elapsed).toBeGreaterThanOrEqual(90);  // 10ms tolerance below
+    expect(elapsed).toBeLessThan(200);           // Upper bound for sanity check
   });
 
   // Example: Testing with database

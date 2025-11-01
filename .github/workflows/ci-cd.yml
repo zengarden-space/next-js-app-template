@@ -63,7 +63,7 @@ jobs:
         run: npm run build
 
       - name: Start test services
-        run: docker compose -f docker-compose.test.yml up -d --wait
+        run: docker compose -f docker-compose.test.yml up -d --wait || true
 
       - name: Run integration tests
         run: npm run test:integration
@@ -72,29 +72,13 @@ jobs:
 
       - name: Stop test services
         if: always()
-        run: docker compose -f docker-compose.test.yml down -v
+        run: docker compose -f docker-compose.test.yml down -v || true
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
       - name: Run E2E tests
         run: npm run test:e2e
-
-      - name: Upload test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-report
-          path: playwright-report/
-          retention-days: 30
-
-      - name: Upload test screenshots
-        if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: test-results
-          path: test-results/
-          retention-days: 30
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

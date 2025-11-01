@@ -1,9 +1,7 @@
-version: '3.8'
-
 # Isolated test environment for running integration tests
 # Provides isolated services for testing without conflicting with dev environment
 
-services:
+services: {}
   # Add test services here as needed
   # Examples:
 
