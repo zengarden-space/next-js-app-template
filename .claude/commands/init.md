@@ -1,0 +1,1 @@
+Initialize this Next.js template for a new project using the init agent. The agent will ask you questions about your project and customize all configuration files, Helm charts, and documentation accordingly.
