@@ -1,0 +1,16 @@
+apiVersion: v2
+name: next-js-app-template
+description: A Helm chart for Next.js application
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - nextjs
+  - typescript
+  - frontend
+home: https://gitea.homelab.int.zengarden.space/homelab/next-js-app-template
+sources:
+  - https://gitea.homelab.int.zengarden.space/homelab/next-js-app-template
+maintainers:
+  - name: Development Team
+    email: dev@zengarden.space

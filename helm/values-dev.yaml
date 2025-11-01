@@ -1,0 +1,62 @@
+ingress:
+  enabled: true
+  className: "internal"
+  hosts:
+    - host: next-js-app-template.homelab.int.zengarden.space
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: next-js-app-template-tls
+      hosts:
+        - next-js-app-template.homelab.int.zengarden.space
+
+replicaCount: 1
+
+resources:
+  limits:
+    cpu: 250m
+    memory: 256Mi
+  requests:
+    cpu: 50m
+    memory: 64Mi
+
+# External Secrets (if needed)
+externalSecrets:
+  enabled: false
+
+# Service Monitor (if needed)
+serviceMonitor:
+  enabled: false
+
+# Redis (optional - uncomment to enable)
+# redis:
+#   enabled: true
+
+# PostgreSQL (optional - uncomment to enable)
+# postgresql:
+#   enabled: true
+#   instances: 1
+#   storage:
+#     size: 10Gi
+
+# Example environment variables when using PostgreSQL and Redis
+# env:
+#   NODE_ENV: development
+#   DB_HOST: next-js-app-template-psql-rw
+#   DB_PORT: "5432"
+#   DB_NAME: app
+#   DB_USER: app-user
+#   REDIS_HOST: next-js-app-template-redis
+#   REDIS_PORT: "6379"
+
+# Example: Environment variables from External Secrets
+# DB_PASSWORD is automatically injected when postgresql.enabled=true
+# envSecrets:
+#   JWT_SECRET: "{{ .jwtSecret }}"
+#   API_KEY: "{{ .apiKey }}"
+
+# Example: Custom derived secrets for auto-generation
+# derivedSecrets:
+#   jwtSecret: 43
+#   encryptionKey: 32

@@ -1,0 +1,229 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  REGISTRY: 'gitea.homelab.int.zengarden.space'
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    if: github.server_url == 'https://gitea.homelab.int.zengarden.space'
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image-tag: ${{ steps.extract-tag.outputs.tag }}
+      repo-name: ${{ steps.repo-name.outputs.name }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Extract repository name
+        id: repo-name
+        shell: bash
+        run: |
+          repo_name=$(echo ${{github.repository}} | cut -d'/' -f2)
+          echo "name=$repo_name" >> $GITHUB_OUTPUT
+          echo "Repository name: $repo_name"
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: '3.12.0'
+
+      - name: Lint Helm chart
+        run: |
+          repo_name=$(echo ${{github.repository}} | cut -d'/' -f2)
+          chart_path="./helm/$repo_name"
+          helm lint "$chart_path"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run linter
+        run: npm run lint
+
+      - name: Build application
+        run: npm run build
+
+      - name: Start test services
+        run: docker compose -f docker-compose.test.yml up -d --wait
+
+      - name: Run integration tests
+        run: npm run test:integration
+        env:
+          NODE_ENV: test
+
+      - name: Stop test services
+        if: always()
+        run: docker compose -f docker-compose.test.yml down -v
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: npm run test:e2e
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 30
+
+      - name: Upload test screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: test-results/
+          retention-days: 30
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.PACKAGE_WRITE_TOKEN }}
+
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=sha
+
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Extract image tag
+        id: extract-tag
+        shell: bash
+        run: |
+          echo "${{ steps.meta.outputs.tags }}"
+          IMAGE_TAG=$(echo "${{ steps.meta.outputs.tags }}" | tail -n 1 | cut -d':' -f2)
+          echo "tag=$IMAGE_TAG" >> $GITHUB_OUTPUT
+          echo "Extracted tag: $IMAGE_TAG"
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.2.3
+        with:
+          token: ${{ secrets.EXTERNAL_GITHUB_COM_TOKEN }}
+          version: 'v0.67.2'
+          cache: true
+
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@0.33.1
+        with:
+          scan-type: image
+          image-ref: '${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ steps.extract-tag.outputs.tag }}'
+          format: table
+          exit-code: 1
+          ignore-unfixed: true
+          severity: 'CRITICAL,HIGH'
+          skip-setup-trivy: true
+        env:
+          TRIVY_PLATFORM: 'linux/arm64'
+
+      - name: Check values files existence
+        id: check-values
+        run: |
+          if [ -f "./helm/values-dev.yaml" ]; then
+            echo "dev-exists=true" >> $GITHUB_OUTPUT
+            echo "Dev values file exists: ./helm/values-dev.yaml"
+          else
+            echo "dev-exists=false" >> $GITHUB_OUTPUT
+            echo "Dev values file not found: ./helm/values-dev.yaml"
+          fi
+
+          if [ -f "./helm/values-prod.yaml" ]; then
+            echo "prod-exists=true" >> $GITHUB_OUTPUT
+            echo "Prod values file exists: ./helm/values-prod.yaml"
+          else
+            echo "prod-exists=false" >> $GITHUB_OUTPUT
+            echo "Prod values file not found: ./helm/values-prod.yaml"
+          fi
+
+      - name: Generate dev manifests
+        if: github.ref == 'refs/heads/main' && steps.check-values.outputs.dev-exists == 'true'
+        id: gen-dev
+        uses: zengarden-space/homelab/actions/generate-manifests@main
+        with:
+          environment: dev
+          image-tag: ${{ steps.extract-tag.outputs.tag }}
+
+      - name: Generate prod manifests
+        if: github.ref == 'refs/heads/main' && steps.check-values.outputs.prod-exists == 'true'
+        id: gen-prod
+        uses: zengarden-space/homelab/actions/generate-manifests@main
+        with:
+          environment: prod
+          image-tag: ${{ steps.extract-tag.outputs.tag }}
+
+      - name: Deploy to dev
+        if: github.ref == 'refs/heads/main' && steps.check-values.outputs.dev-exists == 'true'
+        uses: zengarden-space/homelab/actions/push-manifests@main
+        with:
+          environment: dev
+          manifest-file: ${{ steps.gen-dev.outputs.manifest-file }}
+          token: ${{ secrets.CONTENT_WRITE_TOKEN }}
+
+      - name: Generate CI manifests for PR
+        if: github.event_name == 'pull_request'
+        id: gen-ci
+        uses: zengarden-space/homelab/actions/generate-ci-manifests@main
+        with:
+          slug: ${{ github.head_ref }}
+          image-tag: ${{ steps.extract-tag.outputs.tag }}
+
+      - name: Convert to PartialIngress for PR
+        if: github.event_name == 'pull_request'
+        uses: zengarden-space/homelab/actions/add-partial-ingress@main
+        with:
+          slug: ${{ github.head_ref }}
+          manifest-file: ${{ steps.gen-ci.outputs.manifest-file }}
+
+      - name: Deploy to CI environment
+        if: github.event_name == 'pull_request'
+        uses: zengarden-space/homelab/actions/push-manifests@main
+        with:
+          environment: ci-${{ steps.gen-ci.outputs.environment-id }}
+          manifest-file: ${{ steps.gen-ci.outputs.manifest-file }}
+          token: ${{ secrets.CONTENT_WRITE_TOKEN }}
+          commit-message: "Deploy branch '${{ github.head_ref }}' (PR#${{ github.event.pull_request.number }}) to CI: ${{ github.event.head_commit.message }}"
+
+      - name: Create prod review PR
+        if: github.ref == 'refs/heads/main' && steps.check-values.outputs.prod-exists == 'true'
+        uses: zengarden-space/homelab/actions/review-manifests@main
+        with:
+          environment: prod
+          manifest-file: ${{ steps.gen-prod.outputs.manifest-file }}
+          token: ${{ secrets.CONTENT_WRITE_TOKEN }}

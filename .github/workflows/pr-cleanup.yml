@@ -1,0 +1,54 @@
+name: PR Cleanup
+
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    if: github.server_url == 'https://gitea.homelab.int.zengarden.space'
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout manifests repository
+        uses: actions/checkout@v4
+        with:
+          repository: zengarden-space/manifests
+          token: ${{ secrets.CONTENT_WRITE_TOKEN }}
+          fetch-depth: 0
+
+      - name: Determine environment ID
+        id: env-id
+        shell: bash
+        run: |
+          # Generate the same environment ID used during deployment
+          SLUG="${{ github.event.pull_request.head.ref }}"
+          # Convert to lowercase and replace non-alphanumeric with hyphens
+          ENV_ID=$(echo "$SLUG" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9-]/-/g' | sed 's/--*/-/g' | sed 's/^-//' | sed 's/-$//')
+          echo "environment-id=$ENV_ID" >> $GITHUB_OUTPUT
+          echo "Environment ID: $ENV_ID"
+
+      - name: Extract repository name
+        id: repo-name
+        shell: bash
+        run: |
+          repo_name=$(echo ${{ github.repository }} | cut -d'/' -f2)
+          echo "name=$repo_name" >> $GITHUB_OUTPUT
+          echo "Repository name: $repo_name"
+
+      - name: Remove CI environment directory
+        shell: bash
+        run: |
+          ENV_DIR="ci-${{ steps.env-id.outputs.environment-id }}-${{ steps.repo-name.outputs.name }}"
+          if [ -d "$ENV_DIR" ]; then
+            git rm -rf "$ENV_DIR"
+            git config user.name "github-actions[bot]"
+            git config user.email "github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: cleanup CI environment $ENV_DIR after PR #${{ github.event.pull_request.number }} closed"
+            git push
+            echo "Removed environment directory: $ENV_DIR"
+          else
+            echo "Environment directory not found: $ENV_DIR"
+          fi

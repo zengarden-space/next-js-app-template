@@ -1,0 +1,150 @@
+# Default values for next-js-app-template
+replicaCount: 2
+
+image:
+  repository: gitea.homelab.int.zengarden.space/homelab/next-js-app-template
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+podAnnotations: {}
+
+podSecurityContext:
+  fsGroup: 2000
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+    - ALL
+  readOnlyRootFilesystem: false
+  runAsNonRoot: true
+  runAsUser: 1001
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 3000
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - host: next-js-app-template.homelab.int.zengarden.space
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+resources:
+  limits:
+    cpu: 500m
+    memory: 512Mi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+  targetMemoryUtilizationPercentage: 80
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity:
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+    - weight: 100
+      podAffinityTerm:
+        labelSelector:
+          matchExpressions:
+          - key: app.kubernetes.io/name
+            operator: In
+            values:
+            - next-js-app-template
+        topologyKey: kubernetes.io/hostname
+
+# Health checks
+livenessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+# Environment variables
+env: {}
+  # NODE_ENV: production
+
+# Environment variables from secrets
+envSecrets: {}
+  # API_KEY: "{{ .apiKey }}"
+
+# External Secrets configuration
+externalSecrets:
+  enabled: false
+  secretStore: secrets
+  refreshInterval: 15s
+
+# Service Monitor for Prometheus
+serviceMonitor:
+  enabled: false
+
+# Redis configuration (optional)
+redis:
+  enabled: false
+  # When enabled, creates a Redis deployment and service
+  # Connection string will be available as {{ include "service.fullname" . }}-redis:6379
+
+# PostgreSQL configuration (optional, uses CloudNativePG operator)
+postgresql:
+  enabled: false
+  # Database configuration
+  dbName: app
+  user: app-user
+  ownerUser: app-owner
+  # Secret prefix for derived secrets (e.g., "app" -> "appDbUserPassword")
+  secretPrefix: app
+  # Password lengths for derived secrets
+  userPasswordLength: 22
+  ownerPasswordLength: 22
+  # Cluster configuration
+  instances: 1
+  storage:
+    size: 20Gi
+  # Extensions to enable
+  extensions:
+    - uuid-ossp
+
+# Additional derived secrets (key: length)
+# These will be auto-generated and stored in External Secrets
+derivedSecrets: {}
+  # jwtSecret: 43
+  # encryptionKey: 32

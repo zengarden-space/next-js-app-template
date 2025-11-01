@@ -1,0 +1,45 @@
+{{- if .Values.postgresql.enabled -}}
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: {{ include "service.fullname" . }}-psql
+  labels:
+    {{- include "service.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database
+spec:
+  instances: {{ .Values.postgresql.instances }}
+  storage:
+    size: {{ .Values.postgresql.storage.size }}
+  managed:
+    roles:
+      - name: {{ .Values.postgresql.user | quote }}
+        ensure: present
+        login: true
+        passwordSecret:
+          name: {{ .Values.postgresql.user | quote }}
+      - name: {{ .Values.postgresql.ownerUser | quote }}
+        ensure: present
+        login: true
+        passwordSecret:
+          name: {{ .Values.postgresql.ownerUser | quote }}
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: {{ include "service.fullname" . }}-db
+  labels:
+    {{- include "service.labels" . | nindent 4 }}
+    app.kubernetes.io/component: database
+spec:
+  name: {{ .Values.postgresql.dbName | quote }}
+  owner: {{ .Values.postgresql.ownerUser | quote }}
+  cluster:
+    name: {{ include "service.fullname" . }}-psql
+  {{- if .Values.postgresql.extensions }}
+  extensions:
+    {{- range .Values.postgresql.extensions }}
+    - name: {{ . }}
+      ensure: present
+    {{- end }}
+  {{- end }}
+{{- end }}

@@ -1,0 +1,74 @@
+{
+  "name": "next-js-app-template",
+  "description": "Next.js App Router TypeScript template for homelab deployment",
+  "version": "1.0.0",
+  "variables": {
+    "PROJECT_NAME": {
+      "description": "Project name (kebab-case)",
+      "required": true,
+      "validation": "^[a-z][a-z0-9-]*$"
+    },
+    "PROJECT_DISPLAY_NAME": {
+      "description": "Human-readable project name",
+      "required": true
+    },
+    "PROJECT_DESCRIPTION": {
+      "description": "Brief project description",
+      "required": true
+    },
+    "GITEA_ORG": {
+      "description": "Gitea organization name",
+      "default": "homelab",
+      "required": false
+    },
+    "DOMAIN": {
+      "description": "Application domain",
+      "default": "homelab.int.zengarden.space",
+      "required": false
+    }
+  },
+  "replacements": [
+    {
+      "files": ["package.json"],
+      "patterns": {
+        "next-js-app-template": "{{PROJECT_NAME}}"
+      }
+    },
+    {
+      "files": ["README.md"],
+      "patterns": {
+        "Next.js App Template": "{{PROJECT_DISPLAY_NAME}}",
+        "A template for creating Next.js applications": "{{PROJECT_DESCRIPTION}}"
+      }
+    },
+    {
+      "files": ["helm/Chart.yaml"],
+      "patterns": {
+        "next-js-app-template": "{{PROJECT_NAME}}",
+        "A Helm chart for Next.js application": "{{PROJECT_DESCRIPTION}}"
+      }
+    },
+    {
+      "files": ["helm/values.yaml"],
+      "patterns": {
+        "next-js-app-template": "{{PROJECT_NAME}}",
+        "homelab": "{{GITEA_ORG}}",
+        "homelab.int.zengarden.space": "{{DOMAIN}}"
+      }
+    }
+  ],
+  "postSetup": {
+    "commands": [
+      "npm install",
+      "git init",
+      "git add .",
+      "git commit -m 'Initial commit from template'"
+    ],
+    "instructions": [
+      "Update app/page.tsx with your application content",
+      "Configure Helm values in helm/values.yaml",
+      "Push to Gitea to trigger CI/CD pipeline",
+      "ArgoCD will automatically discover and deploy the application"
+    ]
+  }
+}

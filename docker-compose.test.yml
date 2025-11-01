@@ -1,0 +1,49 @@
+version: '3.8'
+
+# Isolated test environment for running integration tests
+# Provides isolated services for testing without conflicting with dev environment
+
+services:
+  # Add test services here as needed
+  # Examples:
+
+  # postgres-test:
+  #   image: postgres:16-alpine
+  #   container_name: next-js-app-postgres-test
+  #   environment:
+  #     POSTGRES_DB: app_test
+  #     POSTGRES_USER: test
+  #     POSTGRES_PASSWORD: test
+  #   ports:
+  #     - "5434:5432"
+  #   healthcheck:
+  #     test: ["CMD-SHELL", "pg_isready -U test -d app_test"]
+  #     interval: 5s
+  #     timeout: 3s
+  #     retries: 10
+  #   networks:
+  #     - test-network
+  #   # Don't persist data - fresh DB for each test run
+  #   tmpfs:
+  #     - /var/lib/postgresql/data
+
+  # redis-test:
+  #   image: redis:7-alpine
+  #   container_name: next-js-app-redis-test
+  #   ports:
+  #     - "6381:6379"
+  #   command: redis-server --appendonly no --save ""
+  #   healthcheck:
+  #     test: ["CMD", "redis-cli", "ping"]
+  #     interval: 5s
+  #     timeout: 2s
+  #     retries: 10
+  #   networks:
+  #     - test-network
+  #   # Don't persist data
+  #   tmpfs:
+  #     - /data
+
+networks:
+  test-network:
+    driver: bridge
