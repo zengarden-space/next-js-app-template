@@ -12,33 +12,10 @@ jobs:
       contents: write
 
     steps:
-      - name: Checkout manifests repository
-        uses: actions/checkout@v4
-        with:
-          repository: zengarden-space/manifests
-          token: ${{ secrets.CONTENT_WRITE_TOKEN }}
-          fetch-depth: 0
-
-      - name: Generate CI environment ID
-        id: gen-ci
-        uses: zengarden-space/homelab/actions/generate-ci-manifests@main
+      - name: Cleanup CI environment
+        uses: zengarden-space/homelab/actions/cleanup-ci-environment@main
         with:
           slug: ${{ github.event.pull_request.head.ref }}
-          image-tag: cleanup  # Dummy tag, we only need the environment-id
-
-      - name: Remove CI environment directory
-        shell: bash
-        run: |
-          ENV_DIR="ci-${{ steps.gen-ci.outputs.environment-id }}"
-          if [ -d "$ENV_DIR" ]; then
-            git rm -rf "$ENV_DIR"
-            git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@users.noreply.github.com"
-            git commit -m "chore: cleanup CI environment $ENV_DIR after PR #${{ github.event.pull_request.number }} closed"
-            git push
-            echo "Removed environment directory: $ENV_DIR"
-          else
-            echo "Environment directory not found: $ENV_DIR"
-            echo "Note: This is expected if the environment was already cleaned up or never created"
-            exit 0
-          fi
+          component-type: apps  # Change to 'system' for system components or 'platform' for platform components
+          token: ${{ secrets.CONTENT_WRITE_TOKEN }}
+          pr-number: ${{ github.event.pull_request.number }}

@@ -177,6 +177,7 @@ jobs:
         uses: zengarden-space/homelab/actions/push-manifests@main
         with:
           environment: dev
+          component-type: apps  # Change to 'system' for system components or 'platform' for platform components
           manifest-file: ${{ steps.gen-dev.outputs.manifest-file }}
           token: ${{ secrets.CONTENT_WRITE_TOKEN }}
 
@@ -186,6 +187,7 @@ jobs:
         uses: zengarden-space/homelab/actions/generate-ci-manifests@main
         with:
           slug: ${{ github.head_ref }}
+          component-type: apps  # Change to 'system' for system components or 'platform' for platform components
           image-tag: ${{ steps.extract-tag.outputs.tag }}
 
       - name: Convert to PartialIngress for PR
@@ -200,6 +202,7 @@ jobs:
         uses: zengarden-space/homelab/actions/push-manifests@main
         with:
           environment: ci-${{ steps.gen-ci.outputs.environment-id }}
+          component-type: ${{ steps.gen-ci.outputs.component-type }}
           manifest-file: ${{ steps.gen-ci.outputs.manifest-file }}
           token: ${{ secrets.CONTENT_WRITE_TOKEN }}
           commit-message: "Deploy branch '${{ github.head_ref }}' (PR#${{ github.event.pull_request.number }}) to CI: ${{ github.event.head_commit.message }}"
@@ -209,5 +212,6 @@ jobs:
         uses: zengarden-space/homelab/actions/review-manifests@main
         with:
           environment: prod
+          component-type: apps  # Change to 'system' for system components or 'platform' for platform components
           manifest-file: ${{ steps.gen-prod.outputs.manifest-file }}
           token: ${{ secrets.CONTENT_WRITE_TOKEN }}
