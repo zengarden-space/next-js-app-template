@@ -86,7 +86,7 @@ Based on clarifications, propose technical implementation approach:
 
 1. **File Structure:**
    ```
-   Component location: app/<path>/page.tsx or app/<path>/component.tsx
+   Component location: app/<path>/route.ts or app/<path>/component.tsx
    API routes: app/api/<path>/route.ts (if needed)
    Database schema: prisma/schema.prisma (if using DB)
    Tests: tests/e2e/<feature>.spec.ts and tests/integration/<feature>.test.ts
